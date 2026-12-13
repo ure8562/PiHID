@@ -1,7 +1,7 @@
 # PiHID
 
 라즈베리파이 USB HID(마우스 `/dev/hidg0` + 키보드 `/dev/hidg1`) 독립 펌웨어 및 배포 저장소입니다.  
-PC 클라이언트(`01. WeeklyAuto`, `03. MobileAuto` 등)는 목표 좌표·입력 명령만 전송하고, 파이는 검증된 USB HID 송출·해제·안전 제한을 독립적으로 담당합니다.
+PC 클라이언트는 목표 좌표·입력 명령만 전송하고, 파이는 검증된 USB HID 송출·해제·안전 제한을 독립적으로 담당합니다.
 
 ## 디렉터리 구조
 
@@ -30,7 +30,10 @@ PiHID/
 
 실행 디렉터리(`/opt/ma-hid-mouse`, root 전용)에서 직접 `git pull` 하지 않고, **Git 수신 폴더(`~/pi-hid`)**와 **실행 폴더(`/opt/ma-hid-mouse`)**를 분리합니다.
 
-1. 파이에서 읽기 전용 Deploy Key로 `~/pi-hid`에 이 저장소를 clone합니다.
+1. 파이에서 이 공개 저장소를 `~/pi-hid`에 클론합니다(인증 키 불필요):
+   ```sh
+   git clone https://github.com/ure8562/PiHID.git ~/pi-hid
+   ```
 2. 브리지 코드 갱신 시(USB HID 재연결 없음):
    ```sh
    ~/pi-hid/scripts/update.sh
@@ -53,5 +56,5 @@ pytest tests/
 
 ## 보안 원칙
 
-- 파이에는 GitHub **읽기 전용 Deploy Key**만 등록합니다(`Allow write access` 비활성화).
-- IP 주소, 계정 정보, SSH 개인키, 런타임 로그는 이 저장소에 커밋하지 않습니다.
+- 공개 저장소이므로 IP 주소, 계정 정보, 비밀번호, SSH 개인키, 런타임 로그는 절대 커밋하지 않습니다.
+- 라즈베리파이에는 GitHub 쓰기 자격 증명을 두지 않으며, 공개 HTTPS로 읽기 전용 `git pull`만 수행합니다(비공개 전환 시에도 읽기 전용 Deploy Key만 사용).
