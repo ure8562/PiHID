@@ -33,17 +33,26 @@ def validate(action):
     op = action['op']
     allowed = {'move': {'op', 'dx', 'dy'}, 'click': {'op', 'button', 'hold_ms'},
                'wheel': {'op', 'steps'}, 'key': {'op', 'keys', 'hold_ms'},
-               'drag': {'op', 'button', 'dx', 'dy', 'hold_ms'}}
+               'drag': {'op', 'button', 'dx', 'dy', 'hold_ms'},
+               'glide': {'op', 'dx', 'dy', 'duration_ms'}}
     if op not in allowed or set(action) != allowed[op]:
         raise ValueError('Unsupported USB operation fields')
     if 'button' in action and (type(action['button']) is not str or action['button'] not in BUTTONS):
         raise ValueError('Unsupported mouse button')
-    for field in ('dx', 'dy', 'steps', 'hold_ms'):
+    for field in ('dx', 'dy', 'steps', 'hold_ms', 'duration_ms'):
         if field in action:
-            limit = 4096 if op == 'drag' and field in ('dx', 'dy') else 1000 if field == 'hold_ms' else 127
-            minimum = 20 if field == 'hold_ms' else -limit
+            if field == 'duration_ms':
+                minimum, limit = 40, 450
+            elif field == 'hold_ms':
+                minimum, limit = 20, 1000
+            elif op in ('drag', 'glide') and field in ('dx', 'dy'):
+                minimum, limit = -4096, 4096
+            else:
+                minimum, limit = -127, 127
             if type(action[field]) is not int or not minimum <= action[field] <= limit:
                 raise ValueError('USB operation is outside bounded limits')
+    if op == 'glide' and action['dx'] == 0 and action['dy'] == 0:
+        raise ValueError('Glide delta cannot be zero')
     if op == 'key':
         keyboard_packet(action['keys'])
     return action

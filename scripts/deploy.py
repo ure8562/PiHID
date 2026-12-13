@@ -24,12 +24,14 @@ ALL_FILES = (
     'ssh_bridge.py',
     'hid_session.py',
     'hid_protocol.py',
+    'human_move.py',
     'test_reports.py',
 )
 BRIDGE_FILES = (
     'ssh_bridge.py',
     'hid_session.py',
     'hid_protocol.py',
+    'human_move.py',
 )
 UNIT = '[Service]\nExecStart=\nExecStart=/usr/bin/python3 /opt/ma-hid-mouse/setup_input.py\n'
 

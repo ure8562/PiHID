@@ -7,6 +7,7 @@ import time
 
 import mouse
 import wa_keyboard
+import human_move
 from hid_protocol import BUTTONS, keyboard_packet, validate, validate_state
 
 
@@ -22,13 +23,43 @@ def release(mouse_fd, keyboard_fd):
         raise RuntimeError('USB release could not be confirmed') from errors[0]
 
 
-def perform(action, mfd, kfd):
+def _wait_interruptible(seconds):
+    """Sleep up to `seconds`, waking immediately if stdin closes or receives data."""
+    if seconds <= 0:
+        return
+    try:
+        sys.stdin.fileno()
+    except (AttributeError, OSError, ValueError):
+        time.sleep(seconds)
+        return
+    if select.select([sys.stdin], [], [], seconds)[0]:
+        raise RuntimeError('USB glide interrupted')
+
+
+def perform(action, mfd, kfd, deadline=None):
     action = validate(action)  # Validate all fields before writing any report.
     op = action['op']
     if op == 'move':
         mouse.send(mfd, mouse.packet(dx=action['dx'], dy=action['dy']))
     elif op == 'wheel':
         mouse.send(mfd, mouse.packet(wheel=action['steps']))
+    elif op == 'glide':
+        duration_ms = action['duration_ms']
+        if deadline is not None and deadline - time.monotonic() < duration_ms / 1000.0 + 0.1:
+            raise TimeoutError('USB session lease expired')
+        steps = human_move.generate_steps(action['dx'], action['dy'], duration_ms)
+        started = time.monotonic()
+        elapsed_target = 0.0
+        try:
+            for sx, sy, delay in steps:
+                if sx or sy:
+                    mouse.send(mfd, mouse.packet(buttons=0, dx=sx, dy=sy))
+                elapsed_target += delay
+                wait = started + elapsed_target - time.monotonic()
+                if wait > 0:
+                    _wait_interruptible(wait)
+        finally:
+            release(mfd, kfd)
     else:
         try:
             if op == 'key':
@@ -90,7 +121,7 @@ def run(version=2):
                 mouse.send(mfd, mouse.packet(buttons=sum(BUTTONS[b] for b in action['buttons']),
                                              dx=action.get('dx', 0), dy=action.get('dy', 0)))
             else:
-                perform(action, mfd, kfd)
+                perform(action, mfd, kfd, deadline=deadline)
             print('ACK ' + action['op'], flush=True)
         if not ended:
             raise TimeoutError('USB session operation limit reached')

@@ -1,6 +1,8 @@
 """Fixed commands, shared MA lock, one tap and confirmed release."""
 import fcntl
+import hashlib
 import os
+from pathlib import Path
 import select
 import signal
 import sys
@@ -8,12 +10,28 @@ import sys
 import mouse
 import wa_keyboard
 
+BRIDGE_REV_FILES = ('hid_protocol.py', 'hid_session.py', 'human_move.py', 'ssh_bridge.py')
+
+
+def bridge_revision():
+    """Short deterministic hash of installed bridge files (read-only, touches no HID)."""
+    base = Path(__file__).resolve().parent
+    digest = hashlib.sha256()
+    for name in BRIDGE_REV_FILES:
+        path = base / name
+        digest.update(name.encode('ascii'))
+        digest.update(b'\0')
+        if path.is_file():
+            digest.update(path.read_bytes().replace(b'\r\n', b'\n'))
+        digest.update(b'\0')
+    return digest.hexdigest()[:8]
+
 
 def main():
     command = os.environ.get('SSH_ORIGINAL_COMMAND')
     if command == 'ma-hid-caps-v5':
         # Capability answer only: no HID device, lock or input is touched.
-        print('CAPS input-v5 state-move', flush=True)
+        print(f'CAPS input-v5 state-move glide rev={bridge_revision()}', flush=True)
         return
     if command not in ('ma-hid-click', 'ma-hid-key esc', 'ma-hid-ready', 'ma-hid-ready-v2', 'ma-hid-input-v2', 'ma-hid-ready-v3', 'ma-hid-input-v3', 'ma-hid-ready-v4', 'ma-hid-input-v4', 'ma-hid-ready-v5', 'ma-hid-input-v5'):
         raise RuntimeError('Unsupported HID command')
