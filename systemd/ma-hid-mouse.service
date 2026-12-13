@@ -1,0 +1,15 @@
+[Unit]
+Description=MA USB HID Mouse Gadget
+After=sys-kernel-config.mount
+Requires=sys-kernel-config.mount
+Conflicts=hidg.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/ma-hid-mouse/setup_mouse.py configure
+ExecStop=/usr/bin/python3 /opt/ma-hid-mouse/setup_mouse.py disconnect
+RemainAfterExit=yes
+User=root
+
+[Install]
+WantedBy=multi-user.target

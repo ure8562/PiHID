@@ -1,0 +1,17 @@
+[Unit]
+Description=Physical five-button mouse to MA USB Mouse
+Requires=ma-hid-mouse.service
+After=ma-hid-mouse.service
+PartOf=ma-hid-mouse.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -u /opt/ma-hid-mouse/relay_mouse.py --device /dev/input/by-id/usb-1ea7_2.4G_Mouse-event-mouse --seconds 0
+Restart=always
+RestartSec=3
+TimeoutStopSec=4
+User=root
+
+[Install]
+WantedBy=multi-user.target
